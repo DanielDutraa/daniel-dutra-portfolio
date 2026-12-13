@@ -1,0 +1,29 @@
+{
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "astro": "^5.18.2",
+    "typescript": "^5.9.3"
+  },
+  "private": true,
+  "type": "module",
+  "name": "daniel-dutra",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "format": "prettier --plugin prettier-plugin-astro --write src",
+    "test": "npm run check && npm run build && node test.cjs"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.4",
+    "axe-core": "^4.14.1",
+    "playwright-core": "1.55.1",
+    "prettier": "^3.10.2",
+    "prettier-plugin-astro": "0.14.1"
+  },
+  "overrides": {
+    "@astrojs/language-server": "2.15.4"
+  }
+}
