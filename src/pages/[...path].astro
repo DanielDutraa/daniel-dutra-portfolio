@@ -1,0 +1,526 @@
+---
+import Icon from "../Icon.astro";
+import {
+  person as me,
+  resumes,
+  jobs,
+  skills,
+  education,
+  certificates,
+  video,
+  type Locale,
+} from "../data/profile";
+import { projects } from "../data/projects";
+import "../style.css";
+
+export function getStaticPaths() {
+  return [
+    "",
+    "qa",
+    "ai-deployment",
+    "technical-support",
+    "ai-operations",
+  ].flatMap((focus) =>
+    (["pt", "en"] as const).map((lang) => ({
+      params: {
+        path:
+          [lang === "en" ? "en" : "", focus].filter(Boolean).join("/") ||
+          undefined,
+      },
+      props: { lang, focus },
+    })),
+  );
+}
+const { lang, focus } = Astro.props as { lang: Locale; focus: string };
+const pt = lang === "pt";
+const t = (a: string, b: string) => (pt ? a : b);
+const localized = (l: Locale) =>
+  (l === "pt" ? "/" : "/en/") + (focus ? focus + "/" : "");
+const absolute = (s: string) => (Astro.site ? new URL(s, Astro.site).href : s);
+const ordered = focus
+  ? [...skills].sort((a, b) => Number(b.id === focus) - Number(a.id === focus))
+  : skills;
+const areas = [
+  t("QA e Automação", "QA & Automation"),
+  "AI Deployment",
+  t("Suporte e Troubleshooting", "Support & Troubleshooting"),
+];
+const title = me.name + " | " + areas.join(" · ");
+const nav = [
+  ["experiencia", t("Experiência", "Experience")],
+  ["projetos", t("Projetos", "Projects")],
+  ["competencias", t("Competências", "Skills")],
+  ["contato", t("Contato", "Contact")],
+];
+const date = (ym: string) => {
+  if (!ym) return t("Atual", "Present");
+  const [year, month] = ym.split("-");
+  return (
+    t(
+      "Jan Fev Mar Abr Mai Jun Jul Ago Set Out Nov Dez",
+      "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec",
+    ).split(" ")[Number(month) - 1] +
+    " " +
+    year
+  );
+};
+const pdfs = focus === "qa" ? [...resumes].reverse() : resumes;
+const mail =
+  "mailto:" +
+  me.email +
+  "?subject=" +
+  encodeURIComponent(t("Convite para entrevista", "Interview invitation"));
+const analytics = import.meta.env.PUBLIC_ANALYTICS_PATH;
+const social = [
+  { id: "linkedin", name: "LinkedIn" },
+  { id: "github", name: "GitHub" },
+] as const;
+---
+
+<!doctype html>
+<html lang={t("pt-BR", "en")} data-analytics={analytics}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content={me.bio[lang]} />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>{title}</title>
+    <link rel="icon" href="/dd.svg" type="image/svg+xml" />
+    <link rel="canonical" href={absolute(t("/", "/en/"))} />
+    {
+      ["pt", "en", "x-default"].map((l) => (
+        <link
+          rel="alternate"
+          hreflang={l === "pt" ? "pt-BR" : l}
+          href={absolute(l === "en" ? "/en/" : "/")}
+        />
+      ))
+    }
+    <meta property="og:title" content={title} />
+    <meta property="og:type" content="profile" />
+    <meta property="og:url" content={absolute(localized(lang))} />
+    <meta property="og:locale" content={t("pt_BR", "en_US")} />
+    <meta property="og:description" content={me.bio[lang]} />
+    <meta property="og:image" content={absolute("/og-" + lang + ".jpg")} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script
+      is:inline
+      type="application/ld+json"
+      set:html={JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "Person",
+        name: me.name,
+        url: absolute(localized(lang)),
+        image: absolute("/daniel.png"),
+        sameAs: [me.linkedin, me.github],
+        knowsAbout: skills.map((s) => s.title[lang]),
+        jobTitle: jobs[0].title[lang],
+        worksFor: { "@type": "Organization", name: jobs[0].company },
+      })}
+    />
+  </head>
+  <body id="top">
+    <a class="skip" href="#main"
+      >{t("Pular para o conteúdo", "Skip to content")}</a
+    >
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="#top" aria-label={me.name}
+          ><img src="/dd.svg" alt="" width="45" height="30" /></a
+        >
+        <nav id="nav" aria-label={t("Principal", "Main")}>
+          {nav.map(([id, label]) => <a href={"#" + id}>{label}</a>)}
+        </nav>
+        <div class="utilities">
+          <div class="lang">
+            <Icon name="globe" size={17} />{
+              (["pt", "en"] as const).map((l) => (
+                <a
+                  href={localized(l)}
+                  lang={l}
+                  aria-label={l === "pt" ? "PT – Português" : "EN – English"}
+                  hreflang={l}
+                  aria-current={l === lang ? "page" : undefined}
+                >
+                  {l.toUpperCase()}
+                </a>
+              ))
+            }
+          </div>
+          <button
+            class="print icon"
+            data-print
+            title={t("Imprimir currículo", "Print résumé")}
+            aria-label={t("Imprimir currículo", "Print résumé")}
+            ><Icon name="print" size={19} /></button
+          >
+          <button
+            class="menu icon"
+            aria-expanded="false"
+            aria-controls="nav"
+            aria-label="Menu"><Icon name="menu" size={22} /></button
+          >
+        </div>
+      </div>
+    </header>
+    <main class="wrap" id="main">
+      <section class="intro" aria-labelledby="name">
+        <div class="identity">
+          <div class="meta">
+            <span class="available">{me.available[lang]}</span><span
+              class="place"
+              ><Icon name="pin" size={16} />{me.location[lang]}</span>
+          </div>
+          <h1 id="name">{me.name}</h1>
+          <p class="areas">{areas.map((a) => <span>{a}</span>)}</p>
+        </div>
+        <img
+          class="portrait"
+          src="/daniel.png"
+          width="512"
+          height="512"
+          alt={me.name}
+          fetchpriority="high"
+        />
+        <div class="overview">
+          <p class="bio">{me.bio[lang]}</p>
+          <p class="printonly">
+            {me.email} · {me.phone}<br />{me.linkedin} · {me.github}
+          </p>
+          <div class="actions">
+            <a class="btn primary" href="#contato" data-event="contact"
+              ><Icon name="mail" />{t("Entrar em contato", "Get in touch")}</a
+            >
+            <details class="download">
+              <summary class="btn"
+                ><Icon name="download" />{
+                  t("Baixar currículo", "Download résumé")
+                }<Icon name="down" size={15} /></summary
+              >
+              <div class="choices">
+                {
+                  pdfs.map((r) => (
+                    <a
+                      href={"/cv/" + r.file[lang]}
+                      download
+                      data-event={"resume-" + r.label}
+                    >
+                      {r.label} <small>PDF</small>
+                    </a>
+                  ))
+                }
+              </div>
+            </details>
+            <div class="social">
+              {
+                social.map((s) => (
+                  <a
+                    href={me[s.id]}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="icon"
+                    title={s.name}
+                    aria-label={s.name}
+                    data-event={s.id}
+                  >
+                    <Icon name={s.id} size={23} />
+                  </a>
+                ))
+              }
+            </div>
+          </div>
+        </div>
+      </section>
+      {
+        video.src && (
+          <section>
+            <>
+              <h2>{t("Apresentação", "Introduction")}</h2>
+              <video
+                controls
+                preload="none"
+                poster={video.poster}
+                src={video.src}
+              >
+                <track
+                  default
+                  kind="captions"
+                  srclang={lang}
+                  src={video.captions[lang]}
+                />
+              </video>
+            </>
+          </section>
+        )
+      }
+      <section id="experiencia" class="section jobs">
+        <div class="heading">
+          <h2>{t("Experiência profissional", "Work experience")}</h2>
+          <button
+            id="expand"
+            data-open={t("Expandir tudo", "Expand all")}
+            data-close={t("Recolher tudo", "Collapse all")}
+            ><Icon name="expand" size={16} /><span
+              >{t("Expandir tudo", "Expand all")}</span
+            ></button
+          >
+        </div>
+        {
+          jobs.map((job, i) => (
+            <details class="job">
+              <summary>
+                <span class={"logo " + job.logo}>
+                  <img
+                    alt=""
+                    src={"/logos/" + job.logo + ".png"}
+                    width="46"
+                    height="46"
+                  />
+                </span>
+                <span class="employer">
+                  <>
+                    <strong>{job.company}</strong>
+                    <span>{job.title[lang]}</span>
+                  </>
+                </span>
+                <span class="period">
+                  {date(job.start)} – {date(job.end)}
+                </span>
+                <span class="toggle">
+                  <Icon name="plus" size={19} />
+                </span>
+              </summary>
+              <div class="job-text">
+                <p>
+                  {i < 4 ? t("Remoto", "Remote") : "Volta Redonda, RJ"} ·{" "}
+                  {job.tools}
+                </p>
+                <ul>
+                  {job.points.map((point) => (
+                    <li>{point[lang]}</li>
+                  ))}
+                </ul>
+              </div>
+            </details>
+          ))
+        }
+      </section>
+      <section class="section" id="projetos">
+        <h2>{t("Projetos selecionados", "Selected projects")}</h2>
+        {
+          projects.map((project, i) => (
+            <article class="project">
+              <div class="project-info">
+                <div class="meta">
+                  <>
+                    <span class="available">{project.status[lang]}</span>
+                    <span>{project.kind[lang]}</span>
+                  </>
+                </div>
+                <>
+                  <h3>{project.name}</h3>
+                  <p>{project.summary[lang]}</p>
+                </>
+                <p class="tools">{project.tools}</p>
+                {project.repository && (
+                  <a href={project.repository}>
+                    GitHub <Icon name="external" />
+                  </a>
+                )}
+                {project.demo && (
+                  <a href={project.demo}>
+                    Demo <Icon name="external" />
+                  </a>
+                )}
+              </div>
+              {project.image && (
+                <Fragment>
+                  <button
+                    class="shot"
+                    data-zoom={"shot" + i}
+                    aria-label={
+                      t(
+                        "Ampliar captura de tela de ",
+                        "Enlarge screenshot of ",
+                      ) + project.name
+                    }
+                  >
+                    <img
+                      src={"/" + project.image}
+                      alt={project.name}
+                      loading="lazy"
+                      width="1440"
+                      height="719"
+                    />
+                    <span>
+                      <Icon name="zoom" />
+                    </span>
+                  </button>
+                  <dialog id={"shot" + i} aria-label={project.name}>
+                    <form method="dialog">
+                      <button class="icon" aria-label={t("Fechar", "Close")}>
+                        <Icon name="close" />
+                      </button>
+                    </form>
+                    <img
+                      src={"/" + project.image}
+                      loading="lazy"
+                      alt={project.name}
+                    />
+                  </dialog>
+                </Fragment>
+              )}
+              <details class="case">
+                <summary>
+                  {t("Ver estudo de caso", "View case study")}
+                  <Icon name="down" />
+                </summary>
+                <dl>
+                  {(
+                    [
+                      ["problem", t("Problema", "Problem")],
+                      [
+                        "contribution",
+                        t("Minha contribuição", "My contribution"),
+                      ],
+                      ["flow", t("Como funciona", "How it works")],
+                      ["evidence", t("Evidências", "Evidence")],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <div>
+                      <dt>{label}</dt>
+                      <dd>{project[key][lang]}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+            </article>
+          ))
+        }
+      </section>
+      <section class="section" id="competencias">
+        <h2>{t("Competências técnicas", "Technical skills")}</h2>
+        <dl>
+          {
+            ordered.map((item) => (
+              <div>
+                <>
+                  <dt>{item.title[lang]}</dt>
+                  <dd>{item.text[lang]}</dd>
+                </>
+              </div>
+            ))
+          }
+        </dl>
+      </section>
+      <section class="section">
+        <h2>{t("Formação acadêmica", "Education")}</h2>
+        {
+          education.map((e) => (
+            <div class="school">
+              <>
+                <div>
+                  <>
+                    <h3>{e.course[lang]}</h3>
+                    <p>{e.institution}</p>
+                  </>
+                </div>
+                <span class="period">{e.dates}</span>
+              </>
+            </div>
+          ))
+        }
+        {
+          certificates.length > 0 && (
+            <Fragment>
+              <h2>{t("Certificações", "Certifications")}</h2>
+              {certificates.map((c) => (
+                <div class="school">
+                  <a href={c.url}>
+                    {c.title} · {c.issuer}
+                  </a>
+                  <span>{c.year}</span>
+                </div>
+              ))}
+            </Fragment>
+          )
+        }
+      </section>
+      <section class="section contact" id="contato">
+        <h2>{t("Vamos conversar?", "Let’s talk")}</h2>
+        <p>
+          {
+            t(
+              "Busco oportunidades em QA e automação, implantação de agentes de IA e suporte técnico a produtos SaaS. Para marcar uma entrevista, envie por e-mail a descrição da vaga e alguns horários disponíveis.",
+              "I’m open to roles in QA and automation, AI agent deployment and SaaS product support. If you’re hiring, email me the job description and a few times that work for an interview.",
+            )
+          }
+        </p>
+        <div class="email">
+          <a href={mail} data-event="email">{me.email}</a><button
+            class="icon"
+            id="copy"
+            aria-label={t("Copiar e-mail", "Copy email")}
+            ><Icon name="copy" /></button
+          ><span role="status"></span>
+        </div>
+        <div class="links">
+          {
+            social.map((s) => (
+              <a
+                href={me[s.id]}
+                data-event={s.id}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {s.name}
+                <Icon name="external" size={15} />
+              </a>
+            ))
+          }
+          <a href={"tel:" + me.phone.replace(/[^+0-9]/g, "")} data-event="phone"
+            >{me.phone}</a
+          >
+          {
+            me.whatsapp && (
+              <a href={me.whatsapp} data-event="whatsapp">
+                WhatsApp
+              </a>
+            )
+          }
+          {
+            me.calendar && (
+              <a href={me.calendar} data-event="schedule">
+                {t("Agendar entrevista", "Schedule interview")}
+              </a>
+            )
+          }
+        </div>
+        <div class="files">
+          {
+            pdfs.map((r) => (
+              <a
+                href={"/cv/" + r.file[lang]}
+                download
+                data-event={"resume-" + r.label}
+              >
+                <Icon name="download" size={16} />
+                {r.label} (PDF)
+              </a>
+            ))
+          }<button data-print
+            ><Icon name="print" size={16} />{t("Imprimir", "Print")}</button>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <span>© {new Date().getFullYear()} {me.name}</span><a href="#top"
+        >{t("Voltar ao topo", "Back to top")}<Icon name="up" size={15} /></a>
+    </footer>
+    <script src="../ui.ts"></script>
+  </body>
+</html>
+
